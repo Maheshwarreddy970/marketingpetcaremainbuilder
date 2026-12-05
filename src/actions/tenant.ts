@@ -190,20 +190,18 @@ export async function saveWebsiteContentAction(slug: string, websiteOneData: any
 
 export async function publishWebsiteUpdatesAction(slug: string) {
   try {
-    // 1. Fetch the tenant document to check for an attached custom domain
     const websiteRef = doc(db, "websites", slug);
     const websiteSnap = await getDoc(websiteRef);
     const websiteData = websiteSnap.exists() ? websiteSnap.data() : null;
 
-    // 2. Immediately expire ONLY this tenant's database cache (no global "website" tag)
-    updateTag(`website-${slug}`);
+    // 1. Purge the tagged Firestore data cache across production edge nodes
+    revalidateTag(`website-${slug}`, "max");
 
-    // 3. Purge the homepage AND every nested subpage (/about, /services/*, /reviews, /faq, /contact, legal)
+    // 2. Purge the internal slug routes
     revalidatePath(`/${slug}`, "layout");
     revalidatePath(`/${slug}/sitemap_api`);
     revalidatePath(`/${slug}/llms.txt`);
 
-    // 4. Do the exact same for the custom domain if one is connected
     if (websiteData?.customDomain) {
       const cleanDomain = websiteData.customDomain
         .replace(/^https?:\/\//, "")
@@ -211,13 +209,10 @@ export async function publishWebsiteUpdatesAction(slug: string) {
         .replace(/\/$/, "")
         .trim();
 
-      updateTag(`website-${cleanDomain}`);
+      revalidateTag(`website-${cleanDomain}`, "max");
       revalidatePath(`/${cleanDomain}`, "layout");
-      revalidatePath(`/${cleanDomain}/sitemap_api`);
-      revalidatePath(`/${cleanDomain}/llms.txt`);
     }
 
-    // 5. Purge the tenant's Dashboard, Settings, and Editor routes in one call
     revalidatePath(`/dashboard/${slug}`, "layout");
 
     return { success: true };

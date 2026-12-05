@@ -9,7 +9,6 @@ import {
 import merge from "lodash/merge";
 import WebsiteOne from "@/components/templates/WebsiteOne";
 import { deployWebsiteAction, publishWebsiteUpdatesAction } from "@/actions/tenant";
-import HostingCatch from "@/components/mainlandinpage/HostingCatch";
 import CustomDomainCard, { type DnsRecord } from "./CustomDomainCard";
 import { useRouter } from "next/navigation";
 
