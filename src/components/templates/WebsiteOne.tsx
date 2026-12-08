@@ -119,9 +119,9 @@ export default function WebsiteOne({ data, slug }: { data: any, slug?: string })
       {data.gallery && <GallerySection data={data.gallery} />}
       {data.about && <AboutSection data={data.about} />}
       {data.services && <ServicesSection data={data.services} />}
+      {data.reviews && <ReviewsSection data={data.reviews} />}
       {data.process && <ProcessSection data={data.process} />}
       {data.comparison && <ComparisonSection data={data.comparison} />}
-      {data.reviews && <ReviewsSection data={data.reviews} />}
       {data.imageSlider && <ImageSliderSection data={data.imageSlider} />}
       {data.faq && <FAQSection data={data.faq} />}
       {data.contactSection && <ContactSection data={data.contactSection} slug={slug} />}
