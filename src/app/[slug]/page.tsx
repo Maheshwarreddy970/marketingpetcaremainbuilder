@@ -108,12 +108,12 @@ export default async function LiveWebsitePage({ params }: { params: Promise<{ sl
       id="tenant-wrapper"
       lang={settings.language || "en"}
       dir={settings.rtlLayout ? "rtl" : "ltr"}
-      className={htmlClasses.join(" ")}
+      className="overflow-hidden"
     >
       {/* Trust banner: first thing a business owner sees */}
       {isPreview && <PreviewBanner />}
 
-      <main className="w-full min-h-screen relative">
+      <main className="w-full min-h-screen relative overflow-hidden">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -125,7 +125,7 @@ export default async function LiveWebsitePage({ params }: { params: Promise<{ sl
         <TemplateComponent data={templateData} slug={slug} />
 
         {/* Preview-only dashboard panel (replaces the old round "Site Admin" badge) */}
-        {isPreview && <PreviewDashboardBadge slug={slug} />}
+        {isPreview && <PreviewDashboardBadge/>}
 
         {settings.googleAnalyticsId && (
           <Script

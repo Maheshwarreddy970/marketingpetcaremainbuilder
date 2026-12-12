@@ -12,7 +12,6 @@ import ServicesSection from "@/components/landingpageone/ServicesSection";
 import ProcessSection from "@/components/landingpageone/ProcessSection";
 import ComparisonSection from "@/components/landingpageone/ComparisonSection";
 import ReviewsSection from "@/components/landingpageone/ReviewsSection";
-import InsightsSection from "@/components/landingpageone/InsightsSection";
 import FAQSection from "@/components/landingpageone/FAQSection"; 
 import ContactSection from "@/components/landingpageone/ContactSection"; 
 import CTASection from "@/components/landingpageone/CTASection";
