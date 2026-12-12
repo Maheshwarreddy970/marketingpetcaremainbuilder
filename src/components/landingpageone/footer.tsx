@@ -27,6 +27,7 @@ export default function Footer({ data }: { data: any }) {
     const legalLinks = data.legalLinks || [];
 
     const hasMap = typeof info.mapEmbedUrl === 'string' && info.mapEmbedUrl.trim().length > 0;
+    const locationtwo = typeof info.locationtwo === 'string' && info.locationtwo.trim().length > 0;
     const hasStorefront = typeof info.storefrontImage?.src === 'string' && info.storefrontImage.src.trim().length > 0;
     const hasDisclaimer = typeof data.disclaimer === 'string' && data.disclaimer.trim().length > 0;
     const hasAddress = typeof info.address === 'string' && info.address.trim().length > 0;
@@ -174,6 +175,22 @@ export default function Footer({ data }: { data: any }) {
                                     <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm">Loading map...</div>
                                     <iframe
                                         src={info.mapEmbedUrl}
+                                        title="Location Map"
+                                        width="100%"
+                                        height="100%"
+                                        style={{ border: 0 }}
+                                        allowFullScreen
+                                        loading="lazy"
+                                        referrerPolicy="strict-origin-when-cross-origin"
+                                        className="absolute inset-0 w-full h-full z-10 transition-all"
+                                    />
+                                </div>
+                            )}
+                            {locationtwo && (
+                                <div className="relative w-full h-[300px] bg-slate-100 rounded-2xl overflow-hidden border border-black/5 shadow-sm hover:shadow-md transition-shadow">
+                                    <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm">Loading map...</div>
+                                    <iframe
+                                        src={info.locationtwo}
                                         title="Location Map"
                                         width="100%"
                                         height="100%"
