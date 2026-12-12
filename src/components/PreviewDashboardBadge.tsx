@@ -10,12 +10,13 @@ const VIDEO_ID = "CKsXhMPOwHA"; // https://www.youtube.com/shorts/CKsXhMPOwHA
 const YOUTUBE_URL = `https://www.youtube.com/shorts/${VIDEO_ID}`;
 const GIF_SRC = "/reviewgif.gif"; // put reviewgif.gif in /public
 
+// `title` shows on desktop, `short` shows on phones so all five fit without scrolling.
 const CHAPTERS = [
-  { time: 0, label: "0:00", title: "Meet Helen Everett (The Dog and Cat Teeth Cleaning Boutique)" },
-  { time: 25, label: "0:25", title: "Modern, sleek design & fast load speed" },
-  { time: 45, label: "0:45", title: "50% online bookings & ~25% business growth" },
-  { time: 69, label: "1:09", title: "Zero-delay support & “website dummy-proof” setup" },
-  { time: 108, label: "1:48", title: "Ordering a second website with NexPet Care" },
+  { time: 0, label: "0:00", title: "Meet Helen Everett (The Dog and Cat Teeth Cleaning Boutique)", short: "Meet Helen Everett" },
+  { time: 25, label: "0:25", title: "Modern, sleek design & fast load speed", short: "Sleek design & fast load speed" },
+  { time: 45, label: "0:45", title: "50% online bookings & ~25% business growth", short: "50% online bookings, ~25% growth" },
+  { time: 69, label: "1:09", title: "Zero-delay support & “website dummy-proof” setup", short: "Zero-delay support & easy setup" },
+  { time: 108, label: "1:48", title: "Ordering a second website with NexPet Care", short: "Ordering a second website" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -94,16 +95,22 @@ export default function ReviewVideoBadge() {
   const [active, setActive] = useState(0); // current chapter index
   const [progress, setProgress] = useState(0); // 0..1 through the current chapter
   const [error, setError] = useState(false);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null); // exact 9:16 player size in px
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
   const playerWrapRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const playerRef = useRef<any>(null);
+  const boxRef = useRef<{ w: number; h: number } | null>(null);
   const pendingSeekRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | undefined>(undefined);
   const wasMountedRef = useRef(false);
+
+  boxRef.current = box;
+  const boxReady = box !== null;
 
   /* ---------- open / close with a CSS transition ---------- */
 
@@ -172,10 +179,35 @@ export default function ReviewVideoBadge() {
     };
   }, [mounted, closeModal]);
 
-  /* ---------- YouTube player lifecycle ---------- */
+  /* ---------- measure the biggest 9:16 box that fits the video pane ---------- */
 
   useEffect(() => {
     if (!mounted) return;
+    const pane = paneRef.current;
+    if (!pane) return;
+
+    const measure = () => {
+      const pw = pane.clientWidth;
+      const ph = pane.clientHeight;
+      if (!pw || !ph) return;
+      const w = Math.floor(Math.min(pw, (ph * 9) / 16));
+      const h = Math.floor((w * 16) / 9);
+      setBox((b) => (b && b.w === w && b.h === h ? b : { w, h }));
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(pane);
+    return () => {
+      ro.disconnect();
+      setBox(null);
+    };
+  }, [mounted]);
+
+  /* ---------- YouTube player lifecycle (created once the size is known) ---------- */
+
+  useEffect(() => {
+    if (!mounted || !boxReady) return;
     const wrapper = playerWrapRef.current;
     let cancelled = false;
     let player: any = null;
@@ -190,8 +222,8 @@ export default function ReviewVideoBadge() {
 
         player = new YT.Player(host, {
           videoId: VIDEO_ID,
-          width: "100%",
-          height: "100%",
+          width: boxRef.current?.w ?? 270,
+          height: boxRef.current?.h ?? 480,
           playerVars: {
             rel: 0,
             modestbranding: 1,
@@ -203,6 +235,8 @@ export default function ReviewVideoBadge() {
           events: {
             onReady: (e: any) => {
               playerRef.current = e.target;
+              const b = boxRef.current;
+              if (b) e.target.setSize(b.w, b.h);
               setReady(true);
               if (pendingSeekRef.current !== null) {
                 e.target.seekTo(pendingSeekRef.current, true);
@@ -238,7 +272,12 @@ export default function ReviewVideoBadge() {
       setActive(0);
       setProgress(0);
     };
-  }, [mounted]);
+  }, [mounted, boxReady]);
+
+  // Keep the player pixel-perfect when the window or phone orientation changes.
+  useEffect(() => {
+    if (ready && box) playerRef.current?.setSize?.(box.w, box.h);
+  }, [ready, box]);
 
   // Follow playback: highlight the matching timestamp and fill its progress line.
   useEffect(() => {
@@ -260,20 +299,15 @@ export default function ReviewVideoBadge() {
     return () => window.clearInterval(id);
   }, [ready]);
 
-  // Keep the active timestamp in view inside its own list (never scrolls the page).
+  // Only if the list ever overflows (very short desktop windows): keep the active row in view.
   useEffect(() => {
     if (!started) return;
     const list = listRef.current;
-    const chip = chipRefs.current[active];
-    if (!list || !chip) return;
-    if (list.scrollWidth > list.clientWidth + 1) {
+    const row = chipRefs.current[active];
+    if (!list || !row) return;
+    if (list.scrollHeight > list.clientHeight + 1) {
       list.scrollTo({
-        left: chip.offsetLeft - (list.clientWidth - chip.offsetWidth) / 2,
-        behavior: "smooth",
-      });
-    } else if (list.scrollHeight > list.clientHeight + 1) {
-      list.scrollTo({
-        top: chip.offsetTop - (list.clientHeight - chip.offsetHeight) / 2,
+        top: row.offsetTop - (list.clientHeight - row.offsetHeight) / 2,
         behavior: "smooth",
       });
     }
@@ -315,7 +349,7 @@ export default function ReviewVideoBadge() {
         onClick={openModal}
         aria-haspopup="dialog"
         aria-label="Watch Helen Everett’s review of NexPet Care"
-        className="group fixed bottom-[7rem] right-4 z-[9998] w-[5.5rem] overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 text-left shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2462EA] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:bottom-6 md:left-6 md:w-[6.75rem]"
+        className="group fixed bottom-[7rem] right-4 z-[9998] w-[5.5rem] overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 text-left shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2462EA] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:bottom-6 md:right-6 md:w-[6.75rem]"
       >
         <span className="relative block aspect-[9/16] overflow-hidden rounded-xl bg-gray-100">
           <img
@@ -336,7 +370,7 @@ export default function ReviewVideoBadge() {
         </span>
       </button>
 
-      {/* Popup: always fits the screen, nothing scrolls except the timestamp list itself */}
+      {/* Popup: always fits the screen; nothing scrolls */}
       {mounted && (
         <div
           className={`fixed inset-0 z-[10000] flex h-[100dvh] items-center justify-center overflow-hidden overscroll-contain bg-black/60 p-3 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none md:p-6 ${
@@ -357,7 +391,7 @@ export default function ReviewVideoBadge() {
             }`}
           >
             {/* Phone header (desktop has its own in the side panel) */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5 md:hidden">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-2 md:hidden">
               <div className="min-w-0">
                 <h2 className="truncate text-sm font-bold leading-tight text-[#0A1F4D]">Helen Everett</h2>
                 <p className="truncate text-xs text-gray-600">The Dog and Cat Teeth Cleaning Boutique</p>
@@ -365,9 +399,15 @@ export default function ReviewVideoBadge() {
               <CloseButton onClick={closeModal} />
             </div>
 
-            {/* Video pane: fills the leftover height; the player itself is always 9:16 */}
-            <div className="relative min-h-0 flex-1 bg-black md:aspect-[9/16] md:h-full md:flex-none">
-              <div className="absolute inset-y-0 left-1/2 aspect-[9/16] max-w-full -translate-x-1/2 overflow-hidden bg-black">
+            {/* Video pane: takes all leftover height; the player is the largest 9:16 box that fits */}
+            <div
+              ref={paneRef}
+              className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black md:aspect-[9/16] md:h-full md:flex-none"
+            >
+              <div
+                className="relative shrink-0 overflow-hidden bg-black"
+                style={{ width: box?.w ?? 0, height: box?.h ?? 0 }}
+              >
                 <div
                   ref={playerWrapRef}
                   className="absolute inset-0 [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:h-full [&_iframe]:w-full"
@@ -407,8 +447,8 @@ export default function ReviewVideoBadge() {
               </div>
             </div>
 
-            {/* Side panel on desktop, bottom strip on phones */}
-            <div className="shrink-0 md:flex md:min-h-0 md:min-w-0 md:flex-1 md:flex-col">
+            {/* Timestamps: all five always visible. Side panel on desktop, compact list on phones. */}
+            <div className="shrink-0 border-t border-gray-100 px-2 pb-2.5 pt-2 md:flex md:min-h-0 md:min-w-0 md:flex-1 md:flex-col md:border-0 md:p-0">
               <div className="hidden items-start justify-between gap-3 px-5 pb-4 pt-5 md:flex">
                 <div className="min-w-0">
                   <h2 className="text-base font-bold leading-tight text-[#0A1F4D]">Helen Everett on her new website</h2>
@@ -421,12 +461,12 @@ export default function ReviewVideoBadge() {
 
               <ol
                 ref={listRef}
-                className="relative flex gap-2 overflow-x-auto overscroll-contain px-3 pb-3 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:min-h-0 md:flex-1 md:flex-col md:gap-1 md:overflow-y-auto md:overflow-x-hidden md:px-3 md:pb-4 md:pt-0"
+                className="relative flex flex-col gap-0.5 md:min-h-0 md:flex-1 md:gap-1 md:overflow-y-auto md:overscroll-contain md:px-3 md:pb-4"
               >
                 {CHAPTERS.map((chapter, i) => {
                   const isActive = i === active && started;
                   return (
-                    <li key={chapter.time} className="w-[10.5rem] shrink-0 md:w-full md:shrink">
+                    <li key={chapter.time}>
                       <button
                         ref={(el) => {
                           chipRefs.current[i] = el;
@@ -434,10 +474,8 @@ export default function ReviewVideoBadge() {
                         type="button"
                         onClick={() => handleChapter(i)}
                         aria-current={isActive ? "true" : undefined}
-                        className={`relative flex h-full w-full flex-col items-start gap-1.5 overflow-hidden rounded-xl border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2462EA] motion-reduce:transition-none md:flex-row md:gap-3 md:px-3 md:py-2.5 ${
-                          isActive
-                            ? "border-[#2462EA]/40 bg-[#2462EA]/5"
-                            : "border-gray-200 hover:bg-gray-50 md:border-transparent"
+                        className={`relative flex w-full items-center gap-2.5 overflow-hidden rounded-lg px-2.5 py-1.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2462EA] motion-reduce:transition-none md:items-start md:gap-3 md:px-3 md:py-2.5 ${
+                          isActive ? "bg-[#2462EA]/10" : "hover:bg-gray-50"
                         }`}
                       >
                         <span
@@ -448,11 +486,12 @@ export default function ReviewVideoBadge() {
                           {chapter.label}
                         </span>
                         <span
-                          className={`line-clamp-3 text-xs leading-4 md:line-clamp-none md:text-sm md:leading-5 ${
+                          className={`min-w-0 text-xs leading-4 md:text-sm md:leading-5 ${
                             isActive ? "font-semibold text-[#0A1F4D]" : "text-gray-800"
                           }`}
                         >
-                          {chapter.title}
+                          <span className="md:hidden">{chapter.short}</span>
+                          <span className="hidden md:inline">{chapter.title}</span>
                         </span>
 
                         {isActive && (
