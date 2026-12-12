@@ -360,7 +360,7 @@ export default function ReviewVideoBadge() {
           />
           <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.65),rgba(0,0,0,0)_55%)]" />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#0A1F4D] shadow-lg transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 backdrop-blur-2xl border border-gray-300 text-[#0A1F4D] shadow-lg transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none">
               <PlayIcon className="h-3.5 w-3.5 translate-x-px" />
             </span>
           </span>
