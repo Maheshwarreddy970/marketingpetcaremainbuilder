@@ -212,6 +212,23 @@ export default function ReviewVideoBadge() {
     const wrapper = playerWrapRef.current;
     let cancelled = false;
     let player: any = null;
+    let nudged = false;
+    const timers: number[] = [];
+
+    // YouTube sizes its <video> from the frame size it last measured. A 1px wiggle makes it
+    // re-measure, so the picture fills the whole frame instead of sitting small in the corner.
+    const nudge = (frame?: HTMLIFrameElement) => {
+      if (!frame) return;
+      frame.style.width = `${PLAYER_W + 1}px`;
+      frame.style.height = `${PLAYER_H + 1}px`;
+      void frame.offsetWidth; // force layout so the iframe really sees the new size
+      timers.push(
+        window.setTimeout(() => {
+          frame.style.width = "";
+          frame.style.height = "";
+        }, 80)
+      );
+    };
 
     loadYouTubeApi()
       .then((YT) => {
@@ -246,8 +263,19 @@ export default function ReviewVideoBadge() {
             onStateChange: (e: any) => {
               const S = window.YT?.PlayerState;
               if (!S) return;
-              if (e.data === S.PLAYING) setStarted(true);
-              if (e.data === S.ENDED) setStarted(false); // poster returns, play button = replay
+              if (e.data === S.PLAYING) {
+                setStarted(true);
+                if (!nudged) {
+                  nudged = true;
+                  const frame: HTMLIFrameElement | undefined = e.target.getIframe?.();
+                  nudge(frame);
+                  timers.push(window.setTimeout(() => nudge(frame), 800));
+                }
+              }
+              if (e.data === S.ENDED) {
+                setStarted(false); // poster returns, play button = replay
+                nudged = false;
+              }
             },
             onError: () => setError(true),
           },
@@ -259,6 +287,7 @@ export default function ReviewVideoBadge() {
 
     return () => {
       cancelled = true;
+      timers.forEach((t) => window.clearTimeout(t));
       try {
         player?.destroy?.();
       } catch {}
