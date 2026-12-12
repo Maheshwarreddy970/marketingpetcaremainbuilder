@@ -28,7 +28,7 @@ export default function PreviewBanner() {
         role="note"
         aria-label="Private design preview notice"
         style={{ height: "var(--pv-banner-h)" }}
-        className="sticky top-0 z-[10000] w-full bg-white border-b border-[#2462EA]/25 shadow-sm flex flex-col md:flex-row items-center justify-center md:justify-between gap-1 md:gap-4 px-3 md:px-5"
+        className="fixed top-0 left-0 z-50   w-full bg-white border-b border-[#2462EA]/25 shadow-sm flex flex-col md:flex-row items-center justify-center md:justify-between gap-1 md:gap-4 px-3 md:px-5"
       >
         {/* Left: Logo + Preview disclaimer */}
         <div className="flex items-center justify-center gap-2 min-w-0">
